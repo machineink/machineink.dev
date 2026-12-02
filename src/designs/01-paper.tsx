@@ -1,19 +1,22 @@
 // 01 · Paper & Ink — the chosen direction, and the live site at machineink.dev.
 // The Ink Drop scene as the hero, then the projects: Vox and Vox Avatar.
 import React from "react";
-import { A, STUDIO, Style, Wordmark } from "../brand";
+import { A, STUDIO, Style } from "../brand";
 
 const css = `
 .p-serif { font-family: "Instrument Serif", Georgia, serif; }
 .p-grain { background-color: #f2efe6; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .06 0 0 0 0 .08 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .p-underline { background: linear-gradient(#e0442c,#e0442c) 0 92%/0 2px no-repeat; transition: background-size .35s; }
 .p-underline:hover { background-size: 100% 2px; }
-[data-ink-drop-ready] .p-fallback { opacity: 0; }
+.p-hero { -webkit-mask-image: radial-gradient(ellipse 50% 50% at center, #000 70%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at center, #000 70%, transparent 100%); transition: opacity .4s; }
+[data-ink-drop-ready] .p-hero { opacity: 0; }
+[data-ink-drop] canvas { opacity: 0; transition: opacity .4s; }
+[data-ink-drop-ready] canvas { opacity: 1; }
 `;
 
 const REPO = "https://github.com/johnbellone/vox.fail";
 
-const SHOWCASE = [
+export const SHOWCASE = [
   {
     name: "Vox",
     kicker: "A world you walk into from a link",
@@ -38,11 +41,22 @@ function Page() {
   return (
     <div className="p-grain text-ink">
       <Style css={css} />
-      {/* Hero: the three.js Ink Drop scene (src/client/ink-drop.ts) mounts on data-ink-drop.
-          The SVG wordmark underneath is the fallback without WebGL, and the h1's text for screen readers. */}
-      <header data-ink-drop className="relative flex h-[85vh] h-[85svh] min-h-[420px] w-full overflow-hidden">
-        <h1 className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-center px-4 pt-[env(safe-area-inset-top)] sm:px-6">
-          <Wordmark className="p-fallback h-auto w-full max-w-5xl text-ink drop-shadow-[0_6px_6px_rgba(14,17,22,.18)]" animate stagger={0.012} gap={0.1} radius={0.06} />
+      {/* Hero: one of the six studio intros, drawn live with three.js (src/client/intro/), mounts on data-ink-drop and
+          covers the image once its first frame has rendered. The image (the game's own last frame of
+          the intro) is what shows without JavaScript or WebGL, or if the scene fails at any point. */}
+      <header data-ink-drop className="relative h-[85vh] h-[85svh] min-h-[420px] w-full overflow-hidden">
+        <h1 className="absolute inset-0 flex items-center justify-center px-4 pt-[env(safe-area-inset-top)] sm:px-6">
+          <img
+            src={`${A}img/hero.webp`}
+            srcSet={`${A}img/hero-640.webp 640w, ${A}img/hero.webp 1280w`}
+            sizes="(min-width: 1280px) 1280px, 100vw"
+            width={1280}
+            height={720}
+            alt="Machine Ink"
+            {...{ fetchpriority: "high" }}
+            decoding="async"
+            className="p-hero h-auto w-full max-w-6xl"
+          />
         </h1>
       </header>
 
@@ -97,6 +111,6 @@ export default {
   dark: false,
   fonts: "family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600",
   bodyClass: "font-[Inter] antialiased",
-  script: "src/client/ink-drop.ts",
+  script: "src/client/intro/main.ts",
   Page,
 };

@@ -55,10 +55,13 @@ Pushes to `main` on [github.com/machineink/machineink.dev](https://github.com/ma
 deploy automatically (`.github/workflows/deploy.yml`); pull requests build and dry-run only.
 The workflow needs two repository secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 
-- **Hero:** `src/client/ink-drop.ts`, the vox.fail Ink Drop intro rebuilt in three.js. It plays
-  once and holds. Without WebGL the SVG wordmark stays; with reduced motion it shows the
-  final frame.
-- **Well-known and crawler files:** `/.well-known/security.txt`, `/robots.txt`, `/sitemap.xml`,
+- **Hero:** `src/client/intro/`. Each visit picks one of the six vox.fail studio intros at random
+  (Ink Drop, Big Bang, Plotter, Inked, Letterpress, Squid), rebuilt in three.js, plays it once and
+  holds the logo. `harness.ts` owns the renderer, clock, resizing and failure handling; each scene
+  in `scenes/` is its own chunk, so a visit downloads only the one it plays. `?intro=<name>` forces
+  one. Without JavaScript or WebGL, or if a scene fails, the still image (`public/img/hero.webp`,
+  the game's own last frame of Ink Drop) stays; with reduced motion the finished logo shows.
+- **Well-known and crawler files:** `/.well-known/security.txt`, `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/humans.txt`,
   `/site.webmanifest`, `/favicon.ico`, `/favicon.svg`, `/apple-touch-icon.png`, `/og.png`, `/404.html`.
 - **Headers:** `site/_headers` sets CSP, HSTS and friends, plus a year's cache on the
   content-hashed files in `/assets/`.

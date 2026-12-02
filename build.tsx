@@ -41,9 +41,9 @@ for (const d of designs) {
   const body = renderToStaticMarkup(<d.Page />);
   let script = "";
   if (d.script) {
-    const out = await Bun.build({ entrypoints: [d.script], outdir: `${DIST}/${d.slug}`, minify: true, target: "browser", naming: "[name].[ext]" });
+    const out = await Bun.build({ entrypoints: [d.script], outdir: `${DIST}/${d.slug}`, minify: true, target: "browser", splitting: true, naming: { entry: "[name].[ext]", chunk: "[name].[hash].[ext]" } });
     if (!out.success) throw new AggregateError(out.logs, `bundling ${d.script} failed`);
-    script = `./${out.outputs[0].path.split("/").pop()}`;
+    script = `./${out.outputs.find((o) => o.kind === "entry-point")!.path.split("/").pop()}`;
   }
   await Bun.write(`${DIST}/${d.slug}/index.html`, page(d, body, "../", script));
   console.log(`  ${d.slug}/index.html`);

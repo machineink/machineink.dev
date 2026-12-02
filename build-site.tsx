@@ -2,13 +2,13 @@
 // ready for Cloudflare: `bun run build:site`, then `bun run deploy`.
 //
 // Writes the page, a content-hashed stylesheet trimmed to this page, icons,
-// a web manifest, robots.txt, sitemap.xml, /.well-known/security.txt,
+// a web manifest, robots.txt, sitemap.xml, llms.txt, humans.txt, /.well-known/security.txt,
 // a 404 page and Cloudflare's _headers file.
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { $ } from "bun";
 import { mkdir, rm } from "node:fs/promises";
-import paper from "./src/designs/01-paper";
+import paper, { SHOWCASE } from "./src/designs/01-paper";
 import { COLOURS, STUDIO, Wordmark } from "./src/brand";
 
 const OUT = "site";
@@ -21,12 +21,21 @@ await rm(OUT, { recursive: true, force: true });
 await mkdir(`${OUT}/.well-known`, { recursive: true });
 await mkdir(`${OUT}/assets`, { recursive: true });
 await mkdir(`${OUT}/img`, { recursive: true });
-for (const img of ["project_vox.webp", "project_avatar.webp"]) await Bun.write(`${OUT}/img/${img}`, Bun.file(`public/img/${img}`));
+for (const img of ["hero.webp", "hero-640.webp", "project_vox.webp", "project_avatar.webp"]) await Bun.write(`${OUT}/img/${img}`, Bun.file(`public/img/${img}`));
 
-// ---- Script: the three.js Ink Drop hero, content-hashed. ----
-const bundle = await Bun.build({ entrypoints: [paper.script!], outdir: `${OUT}/assets`, minify: true, target: "browser", naming: "[name].[hash].[ext]" });
-if (!bundle.success) throw new AggregateError(bundle.logs, "bundling the Ink Drop scene failed");
-const scriptPath = `/assets/${bundle.outputs[0].path.split("/").pop()}`;
+// ---- Script: the three.js intros, content-hashed. The entry picks a scene and
+// loads only that scene's chunk; three.js is shared between them. ----
+const bundle = await Bun.build({
+  entrypoints: [paper.script!],
+  outdir: `${OUT}/assets`,
+  minify: true,
+  target: "browser",
+  splitting: true,
+  naming: { entry: "intro.[hash].[ext]", chunk: "[name].[hash].[ext]" },
+});
+if (!bundle.success) throw new AggregateError(bundle.logs, "bundling the intros failed");
+const entry = bundle.outputs.find((o) => o.kind === "entry-point")!;
+const scriptPath = `/assets/${entry.path.split("/").pop()}`;
 
 // ---- Stylesheet: only the classes this page uses, named by its hash. ----
 await $`bunx tailwindcss -c tailwind.config.cjs -i src/styles.css -o ${OUT}/_styles.css --minify`.env({ ...process.env, MI_SITE: "1" }).quiet();
@@ -98,6 +107,7 @@ ${canonical ? `<link rel="canonical" href="${canonical}">` : ""}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
+<link rel="author" href="/humans.txt">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${FONTS}">
@@ -146,6 +156,48 @@ await Bun.write(
 Expires: ${nextYear.toISOString().replace(/\.\d+Z$/, "Z")}
 Preferred-Languages: en
 Canonical: ${ORIGIN}/.well-known/security.txt
+`,
+);
+
+// llms.txt (llmstxt.org): a short Markdown guide to the site for language models.
+await Bun.write(
+  `${OUT}/llms.txt`,
+  `# ${STUDIO.name}
+
+> ${STUDIO.name} is an independent ${STUDIO.kind.toLowerCase()}. We make shared worlds built from blocks, live tools for streamers, and the engine work underneath them.
+
+The site at ${ORIGIN}/ is a single page: one of the studio's six intros, chosen at random and drawn live with three.js (Ink Drop, Big Bang, Plotter, Inked, Letterpress and Squid, each building the block wordmark and its red dot), then the studio's projects. Both projects are open source in one repository.
+
+## Projects
+
+${SHOWCASE.map((p) => `- [${p.name}](${p.href}): ${p.kicker}. ${p.body}`).join("\n")}
+
+## Contact
+
+- [Email](mailto:${STUDIO.email}): ${STUDIO.email}
+- [security.txt](${ORIGIN}/.well-known/security.txt): how to report a security problem
+`,
+);
+
+// humans.txt (humanstxt.org): who made the site and with what.
+await Bun.write(
+  `${OUT}/humans.txt`,
+  `/* TEAM */
+  Studio: ${STUDIO.name}
+  Contact: ${STUDIO.email}
+  Site: ${ORIGIN}/
+  Code: https://github.com/machineink/machineink.dev
+
+/* THANKS */
+  The Vox intro lab, whose six studio intros this page redraws.
+
+/* SITE */
+  Last update: ${new Date().toISOString().slice(0, 10)}
+  Language: English
+  Standards: HTML5, CSS3, WebGL
+  Components: Bun, React (rendered at build time), Tailwind CSS, three.js
+  Fonts: Instrument Serif, Inter
+  Hosting: Cloudflare Workers
 `,
 );
 
