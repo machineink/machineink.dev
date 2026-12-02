@@ -1,0 +1,30 @@
+{
+  "name": "machine-ink-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun run build.tsx",
+    "serve": "bun run serve.ts",
+    "dev": "bun run build && bun run serve",
+    "build:site": "bun run build-site.tsx",
+    "preview:site": "bun run build:site && bunx cf dev",
+    "deploy": "bun run build:site && bunx cf deploy"
+  },
+  "dependencies": {
+    "@tremor/react": "3.18.7",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@headlessui/tailwindcss": "0.2.1",
+    "@tailwindcss/forms": "0.5.9",
+    "@types/react": "18",
+    "@types/react-dom": "18",
+    "@types/three": "0.170.0",
+    "cf": "1.0.0-rc.7",
+    "tailwindcss": "3.4.17",
+    "wrangler": "4.170.0"
+  },
+  "packageManager": "bun@1.4.5"
+}

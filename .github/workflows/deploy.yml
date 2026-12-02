@@ -1,0 +1,53 @@
+# Builds machineink.dev on every pull request and push to main, checks the build
+# with a dry run, and deploys that same build to Cloudflare on pushes to main.
+#
+# Repository secrets: CLOUDFLARE_API_TOKEN (Workers Scripts: Edit, Workers Routes: Edit,
+# Zone: Read for machineink.dev) and CLOUDFLARE_ACCOUNT_ID.
+name: Deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      # rsvg-convert renders the icons and the social card.
+      - name: Install librsvg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends librsvg2-bin
+
+      - run: bun install --frozen-lockfile
+
+      - name: Build the site
+        run: bun run build:site
+
+      - name: Build for Cloudflare
+        run: bunx cf build --mode production
+
+      - name: Check the deploy
+        run: bunx cf deploy --prebuilt --mode production --dry-run
+
+      - name: Deploy to machineink.dev
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: bunx cf deploy --prebuilt --mode production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

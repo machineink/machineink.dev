@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("./fonts/PressStart2P-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
+/* The block wordmark: each cell drops into place, then the red dot lands last. */
+@keyframes mi-cell-in {
+  0% { opacity: 0; transform: translateY(-120%) rotate(-25deg) scale(0.4); }
+  70% { opacity: 1; transform: translateY(8%) rotate(0) scale(1.05); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes mi-dot-in {
+  0% { opacity: 0; transform: translateY(-400%) scale(0.2); }
+  60% { opacity: 1; transform: translateY(10%) scale(1.25); }
+  100% { opacity: 1; transform: none; }
+}
+.mi-cell { transform-box: fill-box; transform-origin: center; animation: mi-cell-in 0.7s cubic-bezier(.2,.8,.2,1) both; }
+.mi-dot { transform-box: fill-box; transform-origin: center; animation: mi-dot-in 0.6s cubic-bezier(.2,.8,.2,1) both; }
+
+@keyframes mi-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.mi-rise { animation: mi-rise 0.9s cubic-bezier(.2,.8,.2,1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mi-cell, .mi-dot, .mi-rise { animation: none !important; }
+}
